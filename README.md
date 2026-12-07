@@ -47,12 +47,27 @@ ticked, and say how many there are. Until the launch time is set in the
 collector's manifest (`launch_utc`, see the Chimera reporting runbook) every
 device is a test device, so both tabs show no players by default.
 
-Reviews are read-only, safely rendered as text, filtered by store/rating and
-retained across the Play API's short lookback. No AI translation, replies or
-store mutations occur. Check for updates reads the saved cache; it does not
-make vendor calls. The independent hourly importer performs those reads.
+Reviews use the same composer, reply-state and translation rules as TCG and
+Genesis. Both stores are fetched into durable Pyramid-only review rows. The
+owner can translate a review, write an English reply, prepare/edit a translation,
+and explicitly confirm before a public post. Replies are never posted by the
+hourly importer. Store credentials remain in the existing reporting backend;
+all review actions recheck the existing confirmed Google-owner authorization.
+Refresh checks both stores and keeps saved rows on provider errors. The existing
+hourly reporting job also refreshes review rows. Old saved reviews are retained,
+including Google reviews beyond its recent-review window.
 
 Verification: `node --test tests/admin/reporting.test.mjs`; the shared reporting
 collector tests and owner/RLS database tests live in the Chimera reporting repo.
 Publication uses only the committed `admin/` directory; never the game's dirty
 release tree or native build output.
+
+Ad delivery now uses the Genesis config/daily split: Meta per-ad creative rows
+are summed for selected dates; saved shared budgets count once. Independent
+campaign Insights feed P&L, without adding ad totals again. Failed networks keep
+their previous delivery marked stale, while Google is marked not published yet. A newly registered Google campaign
+invalidates that setup zero until its exact-ID feed is connected. iOS revenue/payers are not allocated to creatives.
+
+The separately requested review-reply backend is still awaiting production
+approval. The current public UI stays read-only unless
+`config.reviewRepliesEnabled` is explicitly enabled after that deployment.

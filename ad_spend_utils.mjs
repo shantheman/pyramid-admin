@@ -109,3 +109,19 @@ export function adSpendTotals(rows) {
     net: total(rows.map(r => r.net), rows.some(r => r.partial), rows.some(r => (r.modeled || r.net_estimated) && finiteMoney(r.net) !== null)),
   };
 }
+
+// Date-window aggregation uses the same config + daily delivery split as
+// Genesis. Saved budgets are current; delivery is summed once per creative.
+export function pyramidAdRows(source, from, through) {
+  if (!source?.creative_configs) return (source?.records ?? []).filter(row => row.day >= from && row.day <= through);
+  return source.creative_configs.map(config => {
+    const daily = (source.creative_daily ?? []).filter(row => row.id === config.id && row.day >= from && row.day <= through);
+    const covered = through <= config.delivery_through_day;
+    const sum = key => !covered || daily.some(row => row[key] == null) ? null : daily.reduce((n, row) => n + Number(row[key]), 0);
+    const stale = !!config.delivery_stale;
+    return {...config, spend: sum('spend_micros') == null ? null : sum('spend_micros') / 1e6,
+      impressions: sum('impressions'), clicks: sum('clicks'), installs: sum('installs'),
+      net: null, capped_net: null, payers: null, partial: stale,
+      basis: (stale ? 'Saved delivery; refresh unavailable. ' : '') + 'Meta ad delivery; network-reported installs. iOS creative-level revenue and payers unavailable.'};
+  });
+}
