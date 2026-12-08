@@ -27,6 +27,24 @@ export function sourceTotal(source,key,from,through,keep=null) {
  if(rows.some(r=>r[key]==null))return null;
  return rows.reduce((sum,r)=>sum+Number(r[key]),0);
 }
+// Report the complete accounting total when available. The Top Metrics card
+// can show a labelled subtotal from current networks while accounting waits.
+export function advertisingSpend(source,from,through) {
+ const value=sourceTotal(source,'spend_micros',from,through);
+ if(value!==null)return {value,partial:false,note:'Pyramid campaigns only'};
+ if(!source?.records||!source.from_day||from<source.from_day)return {value:null,partial:false,note:source?.gap||'Advertising reports unavailable for these dates'};
+ const networks=source.networks??[];
+ const coverage=networks.flatMap(n=>(n.coverage??[n]).map(c=>({...c,network:n.network})));
+ const amounts=coverage.filter(c=>c.status==='ok'&&c.through_day>=from).map(c=>{
+  const last=through<c.through_day?through:c.through_day;
+  const records=source.records.filter(r=>r.network===c.network&&(!c.campaign_id||r.campaign_id===c.campaign_id));
+  return sourceTotal({status:'ok',from_day:source.from_day,through_day:last,records},'spend_micros',from,last);
+ }).filter(amount=>amount!==null);
+ const label=c=>[c.network==='google'?'Google Ads':'Meta',c.platform].filter(Boolean).join(' ');
+ const gaps=networks.filter(n=>n.status!=='ok').flatMap(n=>n.gap?[n.gap]:[label(n)+' unavailable']);
+ gaps.push(...coverage.filter(c=>c.status==='ok'&&c.through_day<through).map(c=>label(c)+' reported through '+c.through_day));
+ return {value:amounts.length?amounts.reduce((a,b)=>a+b,0):null,partial:amounts.length>0,note:(amounts.length?'* Reported spend subtotal. ':'')+(gaps.join(' · ')||source.gap||'Advertising reports unavailable for these dates')};
+}
 export function pnl(sources,from,through){
  const playSales=sourceTotal(sources.google_sales,'gross_micros',from,through), playOrders=sourceTotal(sources.google_sales,'orders',from,through), playSalesExTax=sourceTotal(sources.google_sales,'sales_ex_tax_micros',from,through), playTax=sourceTotal(sources.google_sales,'tax_micros',from,through), play=sourceTotal(sources.google_earnings,'gross_micros',from,through), apple=sourceTotal(sources.apple_sales,'gross_micros',from,through);
  const playNet=sourceTotal(sources.google_earnings,'net_micros',from,through), appleNet=sourceTotal(sources.apple_sales,'net_micros',from,through);

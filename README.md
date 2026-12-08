@@ -26,11 +26,12 @@ currencies. Play current-month provisional buyer charges are shown separately; P
 and net use comparable Pacific-dated monthly earnings without mixing UTC sales. Apple daily proceeds and AdMob earnings are estimates,
 not final cash settlements. Missing sources/dates propagate to income N/A.
 
-Ads retains the existing numeric sorting/filter/totals helpers. No Pyramid
-campaign exists yet. A future campaign needs exact app/campaign registration
-and its separate delivery feed before launch; no account-wide ad totals enter
-Pyramid or cross into TCG/Genesis. Creative-level revenue/payers/Cap % have no
-first-party join in this serverless app and stay unavailable. See the shared
+Ad Spend shows Meta creatives and Google campaigns for both platforms. Filters
+select delivery dates, while budgets are current and shared budgets count once.
+Exact campaign ownership keeps spend separate from TCG and Genesis. Creative
+revenue and payers remain unavailable where attribution has no source. The Top
+Metrics spending card can show an explicitly partial subtotal while P&L waits
+for complete campaign-level spend. See the shared
 [reporting runbook](../../chimera/docs/runbooks/pyramid-reporting.md).
 
 Funnel follows the Genesis layout: a row per step with devices, share of those
@@ -61,12 +62,6 @@ Verification: `node --test tests/admin/reporting.test.mjs`; the shared reporting
 collector tests and owner/RLS database tests live in the Chimera reporting repo.
 Publication uses only the committed `admin/` directory; never the game's dirty
 release tree or native build output.
-
-Ad delivery now uses the Genesis config/daily split: Meta per-ad creative rows
-are summed for selected dates; saved shared budgets count once. Independent
-campaign Insights feed P&L, without adding ad totals again. Failed networks keep
-their previous delivery marked stale, while Google is marked not published yet. A newly registered Google campaign
-invalidates that setup zero until its exact-ID feed is connected. iOS revenue/payers are not allocated to creatives.
 
 The separately requested review-reply backend is still awaiting production
 approval. The current public UI stays read-only unless
