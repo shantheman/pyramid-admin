@@ -71,3 +71,10 @@ invalidates that setup zero until its exact-ID feed is connected. iOS revenue/pa
 The separately requested review-reply backend is still awaiting production
 approval. The current public UI stays read-only unless
 `config.reviewRepliesEnabled` is explicitly enabled after that deployment.
+
+Google Play recent IAP sales are shown separately on Top Metrics and P&L as
+provisional item sales excluding tax, before Google fees, with the net purchase
+count. P&L lists collected tax and total buyer charges separately for reconciliation.
+These figures use the estimated sales report's UTC dates. The IAP net proceeds figure continues
+to use developer earnings and explains which store reports/dates are pending.
+Recent sales are never substituted for net proceeds or added to income again.

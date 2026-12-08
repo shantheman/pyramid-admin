@@ -28,12 +28,26 @@ export function sourceTotal(source,key,from,through,keep=null) {
  return rows.reduce((sum,r)=>sum+Number(r[key]),0);
 }
 export function pnl(sources,from,through){
- const playSales=sourceTotal(sources.google_sales,'gross_micros',from,through), play=sourceTotal(sources.google_earnings,'gross_micros',from,through), apple=sourceTotal(sources.apple_sales,'gross_micros',from,through);
+ const playSales=sourceTotal(sources.google_sales,'gross_micros',from,through), playOrders=sourceTotal(sources.google_sales,'orders',from,through), playSalesExTax=sourceTotal(sources.google_sales,'sales_ex_tax_micros',from,through), playTax=sourceTotal(sources.google_sales,'tax_micros',from,through), play=sourceTotal(sources.google_earnings,'gross_micros',from,through), apple=sourceTotal(sources.apple_sales,'gross_micros',from,through);
  const playNet=sourceTotal(sources.google_earnings,'net_micros',from,through), appleNet=sourceTotal(sources.apple_sales,'net_micros',from,through);
  const admob=sourceTotal(sources.admob,'net_micros',from,through), spend=sourceTotal(sources.ads,'spend_micros',from,through);
  const sum=xs=>xs.some(x=>x==null)?null:xs.reduce((a,b)=>a+b,0);
  const gross=sum([play,apple]),netIap=sum([playNet,appleNet]),fees=gross==null||netIap==null?null:gross-netIap;
- return {playSales,play,apple,playNet,appleNet,admob,spend,gross,fees,netIap,income:sum([netIap,admob,spend==null?null:-spend])};
+ return {playSales,playOrders,playSalesExTax,playTax,play,apple,playNet,appleNet,admob,spend,gross,fees,netIap,income:sum([netIap,admob,spend==null?null:-spend])};
+}
+// Explain why final proceeds are pending without substituting estimated
+// buyer charges (which include taxes and have a different reporting calendar).
+export function iapProceedsNote(sources,from,through) {
+ const pending=[];
+ for(const [key,label] of [['google_earnings','Google Play'],['apple_sales','Apple']]) {
+  const s=sources[key];
+  if(sourceTotal(s,'net_micros',from,through)!==null)continue;
+  if(!s||s.status!=='ok'||!s.from_day||!s.through_day)pending.push(`${label} proceeds report unavailable`);
+  else if(through>s.through_day)pending.push(`${label} proceeds reported through ${s.through_day}`);
+  else if(from<s.from_day)pending.push(`${label} proceeds reports start ${s.from_day}`);
+  else pending.push(`${label} proceeds incomplete for these dates`);
+ }
+ return pending.length?pending.join(' · ')+'. Full selected period awaits reports.':'After store deductions; buyer charges are shown separately.';
 }
 // The funnel: devices grouped by the day of their first report, and how many
 // of each group have reached each step by now. Steps are listed in the order
