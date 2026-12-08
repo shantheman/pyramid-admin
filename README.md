@@ -82,3 +82,33 @@ purchase card, with buyer charges, estimated developer proceeds and report
 coverage. Recorded owner purchases are visible there and excluded from
 customer revenue. The card can show reported days while combined IAP proceeds
 and income wait for complete coverage.
+
+Top Metrics charts reuse Genesis's pinned Chart.js 4.4.6 library, line chart
+renderer, and combined rewarded-ad bar/line design (also used by TCG). Count,
+currency, and date axes are labeled; hover/touch shows exact values. The combined
+chart stays on Top Metrics and uses AdMob impressions, labeled "Ads shown":
+Pyramid has no complete count of finished watches. AdMob uses Pacific dates,
+PostHog uses Eastern dates, and store charts keep their provider calendars.
+
+Selected-period cards and charts update immediately from the saved snapshot.
+Cards show marked subtotals and coverage when vendor reports lag; chart gaps
+remain blank. Strict P&L accounting is unchanged. One unique reporting-device card follows the selected dates. The collector
+returns aggregate activity-day patterns so returning devices count once across
+the period; daily device totals are never summed as unique devices. Test-device
+filtering affects device metrics, not vendor totals. Reviews use their own
+filters and hide the inapplicable date selectors. Chart instances are destroyed
+on rerender, navigation, sign-out, and failed loads.
+
+Publish the committed admin tree with `bash tools/deploy-admin.sh --approved <SHA>`.
+This is the existing Pyramid publication workflow with its exact frontend
+allowlist extended for the reused chart renderer and vendored license.
+
+Cards keep explanations behind accessible info buttons. One IAP sales card
+combines Google tax-excluded sales and Apple customer charges before store fees,
+with a short Apple/Google breakdown. Apple owner purchases stay excluded from
+customer sales; applicable Apple taxes cannot be separated by this report. The
+info panel explains provider calendars and report coverage. Missing stores/days
+produce a marked reported subtotal, never an invented zero or net proceeds.
+
+Checks: `node --test tests/admin/*.test.mjs` and
+`node tests/admin/dashboard.browser.mjs` (local Chrome, fixture data only).

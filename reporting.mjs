@@ -172,3 +172,38 @@ export function aggregateDaily(source,key,from,through,keep=null) {
   const day=d.toISOString().slice(0,10);days.push({day,value:sourceTotal(source,key,day,day,keep)});
  }return days;
 }
+
+// Visible report subtotals use only covered days. Accounting's sourceTotal stays
+// strict: a delayed vendor report must never silently become complete income.
+export function reportedMetric(source,key,from,through,keep=null){
+ const daily=aggregateDaily(source,key,from,through,keep);
+ const reported=daily.filter(d=>d.value!==null);
+ return {daily,value:reported.length?reported.reduce((sum,d)=>sum+d.value,0):null,
+  partial:reported.length>0&&reported.length<daily.length,days:reported.length,totalDays:daily.length,
+  note:reported.length?`${reported.length} of ${daily.length} selected days reported${reported.length<daily.length?' · through '+reported.at(-1).day:''}`:'No reports for the selected dates yet'};
+}
+export function adRevenueDaily(source,from,through){
+ const revenue=aggregateDaily(source,'net_micros',from,through);
+ const impressions=aggregateDaily(source,'impressions',from,through);
+ return revenue.map((r,i)=>({day:r.day,revenue:r.value,impressions:impressions[i].value}));
+}
+
+// Each activity-day pattern represents disjoint devices, so a device with
+// several selected days counts once. Daily totals alone cannot answer this.
+export function periodDevices(source,from,through,includeTests=false){
+ if(source?.status!=='ok'||!Array.isArray(source.records)||!source.from_day||!source.through_day||from<source.from_day||through>source.through_day)return null;
+ let total=0;
+ for(const row of source.records){
+  if(!Array.isArray(row.days)||!Number.isInteger(row.devices)||row.devices<1||typeof row.test!=='boolean')return null;
+  if((includeTests||!row.test)&&row.days.some(day=>day>=from&&day<=through))total+=row.devices;
+ }
+ return total;
+}
+export function iapSalesSummary(sources,from,through){
+ const google=reportedMetric(sources.google_sales,'sales_ex_tax_micros',from,through);
+ const apple=reportedMetric(sources.apple_sales,'gross_micros',from,through);
+ const known=[apple,google].filter(r=>r.value!==null);
+ return {apple:apple.value,google:google.value,value:known.length?known.reduce((sum,r)=>sum+r.value,0):null,
+  partial:known.length>0&&(known.length<2||known.some(r=>r.partial)),
+  note:`Google: ${google.note}. Apple: ${apple.note}. Google sales exclude collected tax; Apple's buyer charges can include applicable tax. Recorded owner purchases are excluded from Apple's customer sales. Before store fees; not developer proceeds.`};
+}
