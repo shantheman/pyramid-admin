@@ -45,6 +45,22 @@ export function advertisingSpend(source,from,through) {
  gaps.push(...coverage.filter(c=>c.status==='ok'&&c.through_day<through).map(c=>label(c)+' reported through '+c.through_day));
  return {value:amounts.length?amounts.reduce((a,b)=>a+b,0):null,partial:amounts.length>0,note:(amounts.length?'* Reported spend subtotal. ':'')+(gaps.join(' · ')||source.gap||'Advertising reports unavailable for these dates')};
 }
+// Store activity is visible through Apple's latest published sales day, while
+// P&L still requires complete coverage of the selected period.
+export function appleReportedSales(source,from,through) {
+ const missing={sales:null,proceeds:null,orders:null,excluded:null,note:'Apple sales report pending for these dates'};
+ if(source?.status!=='ok'||source.basis!=='sales-and-trends-summary')return missing;
+ const days=(source.coverage_days??[]).filter(day=>day>=from&&day<=through);
+ const covered=new Set(days);
+ const rows=source.records.filter(r=>covered.has(r.day));
+ if(!days.length||rows.length!==days.length)return missing;
+ const total=key=>rows.some(r=>r[key]==null)?null:rows.reduce((sum,r)=>sum+Number(r[key]),0);
+ const last=days.reduce((a,b)=>a>b?a:b);
+ const expected=(Date.parse(through)-Date.parse(from))/86400000+1;
+ const note=days.length===expected?'Pacific sales dates':`Reported through ${last} (Pacific) · ${days.length} of ${expected} days`;
+ return {sales:total('reported_gross_micros'),proceeds:total('reported_net_micros'),
+  orders:total('reported_orders'),excluded:total('excluded_owner_orders'),note};
+}
 export function pnl(sources,from,through){
  const playSales=sourceTotal(sources.google_sales,'gross_micros',from,through), playOrders=sourceTotal(sources.google_sales,'orders',from,through), playSalesExTax=sourceTotal(sources.google_sales,'sales_ex_tax_micros',from,through), playTax=sourceTotal(sources.google_sales,'tax_micros',from,through), play=sourceTotal(sources.google_earnings,'gross_micros',from,through), apple=sourceTotal(sources.apple_sales,'gross_micros',from,through);
  const playNet=sourceTotal(sources.google_earnings,'net_micros',from,through), appleNet=sourceTotal(sources.apple_sales,'net_micros',from,through);

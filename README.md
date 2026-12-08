@@ -23,7 +23,7 @@ advertising. No game-server or AI expense rules are added. Actual store
 proceeds are not charged fees twice; AdMob gets no IAP commission. Gross and
 store deductions stay unavailable if the source provides only net or different
 currencies. Play current-month provisional buyer charges are shown separately; P&L gross
-and net use comparable Pacific-dated monthly earnings without mixing UTC sales. Apple daily proceeds and AdMob earnings are estimates,
+and net use comparable Pacific-dated monthly earnings without mixing UTC sales. Apple Sales and Trends proceeds and AdMob earnings are estimates,
 not final cash settlements. Missing sources/dates propagate to income N/A.
 
 Ad Spend shows Meta creatives and Google campaigns for both platforms. Filters
@@ -73,3 +73,9 @@ count. P&L lists collected tax and total buyer charges separately for reconcilia
 These figures use the estimated sales report's UTC dates. The IAP net proceeds figure continues
 to use developer earnings and explains which store reports/dates are pending.
 Recent sales are never substituted for net proceeds or added to income again.
+
+Top Metrics and P&L show Apple Sales and Trends as a separate App Store
+purchase card, with buyer charges, estimated developer proceeds and report
+coverage. Recorded owner purchases are visible there and excluded from
+customer revenue. The card can show reported days while combined IAP proceeds
+and income wait for complete coverage.
