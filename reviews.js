@@ -19,7 +19,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function reviewsAdmin(client, functionUrl, signedIn, ready) {
+export function reviewsAdmin(client, functionUrl, signedIn, ready, {selection, onChange} = {}) {
   const root = document.getElementById('view');
   root.replaceChildren(
     el('h1', {text: '⭐ Reviews'}),
@@ -43,6 +43,17 @@ export function reviewsAdmin(client, functionUrl, signedIn, ready) {
       el('tbody', {id: 'reviews-rows'}))),
     el('p', {id: 'reviews-empty', class: 'reviews-muted', hidden: true, text: 'No written reviews match those filters.'}));
   const $ = id => root.querySelector('#' + id);
+  const filterFields = {
+    'reviews-store':'reviewStore', 'reviews-rating':'reviewRating', 'reviews-replied':'reviewReply',
+  };
+  for(const [id,key] of Object.entries(filterFields)){
+    const value=selection?.[key];
+    if(value&&value!=='all')$(id).value=value;
+  }
+  const changeFilter=(id,update)=>()=>{
+    onChange?.({[filterFields[id]]:$(id).value||'all'});
+    update();
+  };
   let rows = [], generation = 0;
   const current = g => signedIn() && generation === g;
   const dateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
@@ -226,9 +237,9 @@ export function reviewsAdmin(client, functionUrl, signedIn, ready) {
 
   $('reviews-rows').addEventListener('click', action);
   $('reviews-rows').addEventListener('input', event => { const tr = event.target.closest('tr[data-review-key]'); if (tr) updateComposer(tr); });
-  $('reviews-replied').onchange = render;
-  $('reviews-rating').onchange = () => load();
-  $('reviews-store').onchange = () => load();
+  $('reviews-replied').onchange = changeFilter('reviews-replied',render);
+  $('reviews-rating').onchange = changeFilter('reviews-rating',load);
+  $('reviews-store').onchange = changeFilter('reviews-store',load);
   $('reviews-refresh').onclick = () => load({sync: true});
   return {load, clear() { generation++; rows = []; $('reviews-rows').replaceChildren(); showError(null); $('reviews-sync').textContent = ''; }};
 }

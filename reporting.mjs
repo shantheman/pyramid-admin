@@ -1,3 +1,72 @@
+import {AD_SPEND_SORT_KEYS} from './ad_spend_utils.mjs?v=ads-coverage-20261208';
+
+const ROUTES = new Map([
+ ['metrics','top-metrics'], ['funnel','funnel'], ['ads','ad-spend'], ['pnl','pnl'], ['reviews','reviews'],
+]);
+const TABS = new Map([...ROUTES].map(([tab,route])=>[route,tab]));
+const PLATFORMS = ['all','ios','android'];
+// The first entry is the default. Only non-default filters appear in the link.
+const HASH_FILTERS = [
+ ['period','period',['30d','7d','yesterday','today','all','custom']],
+ ['adsPlatform','platform',PLATFORMS],
+ ['adsNetwork','network',['all','google','meta']],
+ ['adsPaused','paused',[false,true]],
+ ['sort','sort',['spend',...AD_SPEND_SORT_KEYS.filter(key=>key!=='spend')]],
+ ['direction','direction',['desc','asc']],
+ ['funnelPlatform','funnel-platform',PLATFORMS],
+ ['includeTests','test',[false,true]],
+ ['reviewStore','store',['all','google_play','apple_app_store']],
+ ['reviewRating','rating',['all','1','2','3','4','5']],
+ ['reviewReply','reply',['all','replied','unreplied']],
+];
+const parameterValue = value => typeof value==='boolean'?(value?'1':'0'):value;
+const dateValue = day => {
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day??'')||day.startsWith('0000'))return null;
+ const date=new Date(day+'T00:00:00Z');
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day?day:null;
+};
+
+export function hasAdminRoute(hash) {
+ const route=hash.replace(/^#/,'').split('?',1)[0];
+ return TABS.has(route)||ROUTES.has(route);
+}
+
+export function readAdminHash(hash) {
+ const [route,query]=hash.replace(/^#/,'').split('?',2);
+ const tab=TABS.get(route)??(ROUTES.has(route)?route:null);
+ const params=new URLSearchParams(tab?query:undefined);
+ const state={tab:tab??'metrics'};
+ for(const [key,param,values] of HASH_FILTERS){
+  const value=params.get(param);
+  state[key]=values.find(v=>parameterValue(v)===value)??values[0];
+ }
+ if(state.period==='custom'){
+  const from=dateValue(params.get('from')),through=dateValue(params.get('through'));
+  if(from&&through&&from<=through&&Date.parse(through)-Date.parse(from)<=366*86400000){
+   state.from=from;
+   state.through=through;
+  }else state.period='30d';
+ }
+ return state;
+}
+
+export function adminHash(state) {
+ const route=ROUTES.get(state.tab)??ROUTES.get('metrics');
+ const params=new URLSearchParams();
+ for(const [key,param,values] of HASH_FILTERS){
+  const value=state[key];
+  if(values.includes(value)&&value!==values[0])params.set(param,parameterValue(value));
+ }
+ if(state.period==='custom'){
+  for(const key of ['from','through']){
+   const day=dateValue(state[key]);
+   if(day)params.set(key,day);
+  }
+ }
+ const query=params.toString();
+ return '#'+route+(query?'?'+query:'');
+}
+
 export function easternDay(now=new Date()) {return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
 export function range(period='30d',now=new Date(),start='2026-11-24') {
  const through=easternDay(now), d=new Date(through+'T12:00:00Z');

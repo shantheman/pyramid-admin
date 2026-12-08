@@ -11,6 +11,9 @@ no game server, Pyramid user database, mobile change or new paid project exists.
 A separate PKCE storage key and local-only sign-out preserve other admin/game
 sessions. Sign-out and failed requests clear private content; late responses
 cannot restore it. Every tab has a mobile-visible title.
+The URL fragment stores the active tab, date selection, filters and Ad Spend
+sort. Reloading a bookmarked link restores those controls. Review text,
+composers and sign-in credentials stay out of the URL.
 
 Top Metrics keeps store downloads separate from anonymous PostHog reporting
 devices. Daily activity is the first device-local-day event, not every session.
