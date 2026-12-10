@@ -66,9 +66,10 @@ collector tests and owner/RLS database tests live in the Chimera reporting repo.
 Publication uses only the committed `admin/` directory; never the game's dirty
 release tree or native build output.
 
-The separately requested review-reply backend is still awaiting production
-approval. The current public UI stays read-only unless
-`config.reviewRepliesEnabled` is explicitly enabled after that deployment.
+Reviewer names and the existing Genesis-style reply composer are enabled by
+`config.reviewRepliesEnabled` after the December 10 backend activation. Replies
+require an explicit Post confirmation; scheduled imports only refresh reviews.
+The existing owner gate and both stores' credentials remain unchanged.
 
 Google Play recent IAP sales are shown separately on Top Metrics and P&L as
 provisional item sales excluding tax, before Google fees, with the net purchase

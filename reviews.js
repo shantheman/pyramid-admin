@@ -22,7 +22,6 @@ function el(tag, props = {}, ...children) {
 export function reviewsAdmin(client, functionUrl, signedIn, ready, {selection, onChange} = {}) {
   const root = document.getElementById('view');
   root.replaceChildren(
-    el('h1', {text: '⭐ Reviews'}),
     el('div', {class: 'metrics-toolbar'},
       el('label', {}, 'Stars ', el('select', {id: 'reviews-rating'},
         el('option', {value: '', text: 'All ratings'}),
@@ -35,11 +34,11 @@ export function reviewsAdmin(client, functionUrl, signedIn, ready, {selection, o
         el('option', {value: 'unreplied', text: 'No reply'}))),
       el('span', {id: 'reviews-count', class: 'reviews-muted'}),
       el('button', {id: 'reviews-refresh', text: 'Refresh'})),
-    el('p', {class: 'states-note', text: 'Public written reviews preserved from store APIs. Google Play does not expose star-only ratings through its Reviews API. Replies post publicly on the store; non-English reviews and replies are translated by AI, so check the translated text before posting.'}),
+    el('details', {class: 'reviews-help'}, el('summary', {text: 'About reviews and replies'}), el('p', {text: 'Written reviews from both stores. Replies are public and require confirmation. Non-English text can be translated; check the final wording before posting. Google Play does not expose star-only ratings through its Reviews API.'})),
     el('p', {id: 'reviews-sync', class: 'reviews-muted', role: 'status'}),
     el('p', {id: 'reviews-error', class: 'reviews-error', hidden: true}),
     el('div', {class: 'states-scroll'}, el('table', {id: 'reviews-table', class: 'reviews-table'},
-      el('thead', {}, el('tr', {}, ...['Date', 'Store', 'Rating', 'Review', 'Author', 'Language', 'Version'].map(text => el('th', {text})))),
+      el('thead', {}, el('tr', {}, ...['Date', 'Store', 'Rating', 'Reviewer', 'Review', 'Language', 'Version'].map(text => el('th', {text})))),
       el('tbody', {id: 'reviews-rows'}))),
     el('p', {id: 'reviews-empty', class: 'reviews-muted', hidden: true, text: 'No written reviews match those filters.'}));
   const $ = id => root.querySelector('#' + id);
@@ -100,8 +99,8 @@ export function reviewsAdmin(client, functionUrl, signedIn, ready, {selection, o
         el('td', {}, el('span', {class: `review-store review-store-${row.store}`, text: storeLabel(row.store)})),
         el('td', {}, el('span', {class: 'review-stars', 'aria-label': `${rating} out of 5 stars`, text: '★'.repeat(rating)},
           el('span', {text: '★'.repeat(5 - rating)}))),
+        el('td', {class: 'reviewer', text: row.author_name?.trim() || 'Anonymous'}),
         copy,
-        el('td', {text: row.author_name ?? 'Anonymous'}),
         el('td', {text: (reviewLanguage(row) ?? '—').toUpperCase()}),
         el('td', {text: row.app_version_name ?? '—'}));
       return tr;
