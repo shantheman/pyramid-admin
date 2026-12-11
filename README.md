@@ -76,7 +76,8 @@ provisional item sales excluding tax, before Google fees, with the net purchase
 count. P&L lists collected tax and total buyer charges separately for reconciliation.
 These figures use the estimated sales report's UTC dates. The IAP net proceeds figure continues
 to use developer earnings and explains which store reports/dates are pending.
-Recent sales are never substituted for net proceeds or added to income again.
+Strict P&L never substitutes recent sales for reported net proceeds. The
+operational profit chart has an explicitly marked estimate fallback, described below.
 
 Top Metrics and P&L show Apple Sales and Trends as a separate App Store
 purchase card, with buyer charges, estimated developer proceeds and report
@@ -114,11 +115,23 @@ produce a marked reported subtotal, never an invented zero or net proceeds.
 Checks: `node --test tests/admin/*.test.mjs` and
 `node tests/admin/dashboard.browser.mjs` (local Chrome, fixture data only).
 
-Top Metrics also includes TCG's signed Profit per day chart: green above zero,
-red below, with USD and provider-date axes. It uses the same daily income as
-P&L: IAP developer proceeds + AdMob earnings − campaign advertising, with store
-fees already deducted once. Hover/touch shows the components; the date selector
-controls the full daily series. Provider calendars remain distinct. Missing
-financial reports leave gaps, and a compact coverage caption explains partial
-periods. Current-month Google Play earnings wait for the monthly statement;
-provisional buyer charges never substitute for proceeds.
+Top Metrics includes TCG's signed Profit per day chart: green above zero, red
+below, with USD and provider-date axes. It calculates IAP developer proceeds +
+AdMob earnings − campaign advertising; store fees count once. While Google
+monthly proceeds are pending, the operational chart uses provisional item
+sales excluding tax, less a 15% estimated fee (checked against a Pyramid Play
+order on December 11, 2026). Dashed segments touch an estimated day, including
+the transition from reported to estimated proceeds. Tooltips identify estimated
+points and show each revenue/expense component. Covered zero-sales days are
+also provisional until the monthly statement arrives. Reported monthly proceeds
+automatically replace the proxy, including reported zeros and refunds, without
+counting both sources. Strict P&L accounting remains unchanged.
+
+The date selector controls the entire daily series. Google sales use UTC,
+monthly earnings/Apple/AdMob use Pacific dates, and campaigns keep their network
+calendar. Daily allocation can change when monthly proceeds replace the proxy.
+AdMob and Apple vendor estimates can still revise. Missing sales, tax-exclusive
+amounts, other revenue, advertising, or USD conversion leave gaps; no assumed
+zero or invented exchange rate fills those holes. A compact caption explains
+provisional days and partial coverage. An isolated point is identified by its
+estimated tooltip even when a one-day selection has no line segment.

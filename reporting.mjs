@@ -138,14 +138,21 @@ export function pnl(sources,from,through){
  const gross=sum([play,apple]),netIap=sum([playNet,appleNet]),fees=gross==null||netIap==null?null:gross-netIap;
  return {playSales,playOrders,playSalesExTax,playTax,play,apple,playNet,appleNet,admob,spend,gross,fees,netIap,income:sum([netIap,admob,spend==null?null:-spend])};
 }
-// Same income definition as P&L, evaluated separately for each provider date.
-// Do not substitute provisional buyer charges, count store fees twice, or
-// treat a missing campaign/report as zero. Fully covered empty days are zero.
+// Operational profit can use provisional Google sales while monthly proceeds
+// are pending. Verified Dec 11, 2026 against a Pyramid Play order: $4.99 item,
+// $4.24 estimated developer revenue (15% fee, rounded). This remains a proxy:
+// monthly Pacific proceeds take priority over UTC sales minus estimated fees.
+export const PLAY_ESTIMATED_FEE_RATE=.15;
 export function profitDaily(sources,from,through){
  const days=[];
  for(let d=new Date(from+'T12:00:00Z');d.toISOString().slice(0,10)<=through;d.setUTCDate(d.getUTCDate()+1)){
   const day=d.toISOString().slice(0,10),p=pnl(sources,day,day);
-  days.push({day,value:p.income,note:`IAP proceeds: ${money(p.netIap)} · AdMob: ${money(p.admob)} · Advertising: ${money(p.spend)}`});
+  const provisional=p.playNet===null&&p.playSalesExTax!==null;
+  const play=provisional?Math.round(p.playSalesExTax*(1-PLAY_ESTIMATED_FEE_RATE)):p.playNet;
+  const complete=[play,p.appleNet,p.admob,p.spend].every(v=>v!==null);
+  days.push({day,value:complete?play+p.appleNet+p.admob-p.spend:null,estimated:complete&&provisional,
+   note:[`Google Play: ${money(play)}${provisional?` (estimated; ${PLAY_ESTIMATED_FEE_RATE*100}% fee)`:' (reported proceeds)'}`,
+    `Apple proceeds: ${money(p.appleNet)}`,`AdMob earnings: ${money(p.admob)}`,`Advertising: ${money(p.spend)}`]});
  }
  return days;
 }

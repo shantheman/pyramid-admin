@@ -21,7 +21,7 @@ function signedStroke(){
   return gradient;
  };
 }
-export function lineChartConfig({title,unit,days,series,money=false,percentage=false,signed=false,calendar="Eastern",now=new Date()}){
+export function lineChartConfig({title,unit,days,series,money=false,percentage=false,signed=false,markEstimates=false,calendar="Eastern",now=new Date()}){
  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:calendar==='Pacific'?'America/Los_Angeles':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const today=['year','month','day'].map(k=>dateParts.find(p=>p.type===k).value).join('-');
  const format=value=>money?dollars.format(value/1e6):percentage?percent(value):count.format(value);
@@ -33,7 +33,9 @@ export function lineChartConfig({title,unit,days,series,money=false,percentage=f
    pointBackgroundColor:signed?c=>(c.parsed?.y??0)<0?SIGNED_RED:SIGNED_GREEN:s.color??'#d7b77a',pointBorderWidth:0,borderWidth:2,
    pointRadius:days.length>45?0:3,pointHoverRadius:5,pointHitRadius:14,
    tension:.25,fill:signed?{target:{value:0},above:SIGNED_GREEN+'22',below:SIGNED_RED+'22'}:series.length===1,spanGaps:false,
-   borderCapStyle:'round',segment:{borderDash:ctx=>days[ctx.p1DataIndex]===today?[1,5]:[]},
+   borderCapStyle:'round',segment:{borderDash:ctx=>markEstimates
+    ?s.points[ctx.p0DataIndex]?.estimated||s.points[ctx.p1DataIndex]?.estimated?[6,4]:[]
+    :days[ctx.p1DataIndex]===today?[1,5]:[]},
   }))},
   options:{
    responsive:true,maintainAspectRatio:false,animation:false,
@@ -50,7 +52,7 @@ export function lineChartConfig({title,unit,days,series,money=false,percentage=f
        const source=series[ctx.datasetIndex],point=source.points[ctx.dataIndex];
        const value=number(point.value);if(value==null)return '';
        const users=typeof point.users==='number'&&typeof point.total==='number'?` (${count.format(point.users)} / ${count.format(point.total)} users)`:'';
-       return `${source.label}: ${format(value)}${users}`;
+       return `${source.label}${markEstimates&&point.estimated?' (estimated)':''}: ${format(value)}${users}`;
       },
       afterLabel:ctx=>series[ctx.datasetIndex].points[ctx.dataIndex].note??'',
      },
