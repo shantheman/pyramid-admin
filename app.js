@@ -1,7 +1,7 @@
-import {renderLineChart,renderAdRevenueChart} from './charts.mjs?v=metrics-20261208';
+import {renderLineChart,renderAdRevenueChart} from './charts.mjs?v=profit-20261211';
 import {config} from './config.js?v=reviews-20261210';
 import {reviewsAdmin} from './reviews.js?v=reviews-20261210';
-import {adminHash,hasAdminRoute,readAdminHash,range,reportedMetric,periodDevices,iapSalesSummary,adRevenueDaily,money,count,pnl,advertisingSpend,iapProceedsNote,aggregateDaily,funnelSteps,share,withTests,testDevices} from './reporting.mjs?v=metrics-20261208';
+import {adminHash,hasAdminRoute,readAdminHash,range,reportedMetric,periodDevices,iapSalesSummary,adRevenueDaily,profitDaily,money,count,pnl,advertisingSpend,iapProceedsNote,aggregateDaily,funnelSteps,share,withTests,testDevices} from './reporting.mjs?v=profit-20261211';
 import {pyramidAdRows,adSpendRows,adSpendTotals,adSpendMoney,adSpendCount} from './ad_spend_utils.mjs?v=ads-coverage-20261208';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -102,6 +102,14 @@ function metrics(view,s,from,through){
  const arrivalDays=aggregateDaily(s.funnel,'installed',from,through,keep);
  addChart('New reporting devices',arrivalDays,'Devices','Eastern',false,'First-ever report, excluding test devices unless selected.');
  addChart('Daily reporting devices',aggregateDaily(a,'devices',from,through,keep),'Devices','Eastern',false,'Observed game events, not every session. Today is partial.');
+ const profitDays=profitDaily(s,from,through),reportedDays=profitDays.filter(d=>d.value!==null).length;
+ const profitChart=el('article',null,'chart chart-wide');charts.append(profitChart);
+ chartCleanups.push(renderLineChart(profitChart,{title:'Profit per day',unit:'Profit (USD)',calendar:'provider dates',
+  days:profitDays.map(d=>d.day),money:true,signed:true,series:[{label:'Profit',points:profitDays}],
+  description:reportedDays>0&&reportedDays<profitDays.length?`${reportedDays} of ${profitDays.length} days reported`:null,
+  note:'IAP developer proceeds + AdMob publisher earnings − Pyramid advertising. Store fees and taxes are already reflected in proceeds; no game-server or AI costs are allocated. Apple, Google earnings and AdMob use Pacific dates; campaign spend keeps its network calendar. Missing reports stay blank. Today is partial. '+iapProceedsNote(s,from,through),
+  emptyText:'Profit is waiting for complete revenue and expense reports.',
+ }));
  const adChart=el('article',null,'chart chart-wide');charts.append(adChart);
  chartCleanups.push(renderAdRevenueChart(adChart,adRevenueDaily(s.admob,from,through)));
  addChart('Google Play acquisitions',aggregateDaily(s.play_downloads,'installs',from,through),'Installs','Play statistics',false,'Daily user installs. Store reporting can lag several days.');

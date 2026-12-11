@@ -113,3 +113,12 @@ produce a marked reported subtotal, never an invented zero or net proceeds.
 
 Checks: `node --test tests/admin/*.test.mjs` and
 `node tests/admin/dashboard.browser.mjs` (local Chrome, fixture data only).
+
+Top Metrics also includes TCG's signed Profit per day chart: green above zero,
+red below, with USD and provider-date axes. It uses the same daily income as
+P&L: IAP developer proceeds + AdMob earnings − campaign advertising, with store
+fees already deducted once. Hover/touch shows the components; the date selector
+controls the full daily series. Provider calendars remain distinct. Missing
+financial reports leave gaps, and a compact coverage caption explains partial
+periods. Current-month Google Play earnings wait for the monthly statement;
+provisional buyer charges never substitute for proceeds.

@@ -138,6 +138,17 @@ export function pnl(sources,from,through){
  const gross=sum([play,apple]),netIap=sum([playNet,appleNet]),fees=gross==null||netIap==null?null:gross-netIap;
  return {playSales,playOrders,playSalesExTax,playTax,play,apple,playNet,appleNet,admob,spend,gross,fees,netIap,income:sum([netIap,admob,spend==null?null:-spend])};
 }
+// Same income definition as P&L, evaluated separately for each provider date.
+// Do not substitute provisional buyer charges, count store fees twice, or
+// treat a missing campaign/report as zero. Fully covered empty days are zero.
+export function profitDaily(sources,from,through){
+ const days=[];
+ for(let d=new Date(from+'T12:00:00Z');d.toISOString().slice(0,10)<=through;d.setUTCDate(d.getUTCDate()+1)){
+  const day=d.toISOString().slice(0,10),p=pnl(sources,day,day);
+  days.push({day,value:p.income,note:`IAP proceeds: ${money(p.netIap)} · AdMob: ${money(p.admob)} · Advertising: ${money(p.spend)}`});
+ }
+ return days;
+}
 // Explain why final proceeds are pending without substituting estimated
 // buyer charges (which include taxes and have a different reporting calendar).
 export function iapProceedsNote(sources,from,through) {

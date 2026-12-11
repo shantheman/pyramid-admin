@@ -6,7 +6,22 @@ const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const number=value=>value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
 const percent=value=>`${Number(value.toFixed(1))}%`;
 const dayLabel=iso=>{const parts=String(iso??'').split('-');return parts.length===3?`${Number(parts[1])}/${Number(parts[2])}`:String(iso??'');};
-export function lineChartConfig({title,unit,days,series,money=false,percentage=false,calendar="Eastern",now=new Date()}){
+// Copied from TCG admin/app.js: colour changes at the actual $0 pixel,
+// rather than making an entire segment red when only one endpoint is a loss.
+const SIGNED_GREEN='#22C55E',SIGNED_RED='#EF4444';
+function signedStroke(){
+ return ({chart:{ctx,chartArea,scales}})=>{
+  if(!chartArea||!scales?.y)return SIGNED_GREEN;
+  const zero=scales.y.getPixelForValue(0),{top,bottom}=chartArea;
+  if(zero<=top)return SIGNED_RED;
+  if(zero>=bottom)return SIGNED_GREEN;
+  const stop=(zero-top)/(bottom-top),gradient=ctx.createLinearGradient(0,top,0,bottom);
+  gradient.addColorStop(0,SIGNED_GREEN);gradient.addColorStop(stop,SIGNED_GREEN);
+  gradient.addColorStop(stop,SIGNED_RED);gradient.addColorStop(1,SIGNED_RED);
+  return gradient;
+ };
+}
+export function lineChartConfig({title,unit,days,series,money=false,percentage=false,signed=false,calendar="Eastern",now=new Date()}){
  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:calendar==='Pacific'?'America/Los_Angeles':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const today=['year','month','day'].map(k=>dateParts.find(p=>p.type===k).value).join('-');
  const format=value=>money?dollars.format(value/1e6):percentage?percent(value):count.format(value);
@@ -14,10 +29,10 @@ export function lineChartConfig({title,unit,days,series,money=false,percentage=f
   type:'line',
   data:{labels:days,datasets:series.map(s=>({
    label:s.label,data:s.points.map(p=>number(p.value)),
-   borderColor:s.color??'#d7b77a',backgroundColor:series.length===1?(s.color??'#d7b77a')+'1a':s.color,
-   pointBackgroundColor:s.color??'#d7b77a',pointBorderWidth:0,borderWidth:2,
+   borderColor:signed?signedStroke():s.color??'#d7b77a',backgroundColor:series.length===1?(s.color??'#d7b77a')+'1a':s.color,
+   pointBackgroundColor:signed?c=>(c.parsed?.y??0)<0?SIGNED_RED:SIGNED_GREEN:s.color??'#d7b77a',pointBorderWidth:0,borderWidth:2,
    pointRadius:days.length>45?0:3,pointHoverRadius:5,pointHitRadius:14,
-   tension:.25,fill:series.length===1,spanGaps:false,
+   tension:.25,fill:signed?{target:{value:0},above:SIGNED_GREEN+'22',below:SIGNED_RED+'22'}:series.length===1,spanGaps:false,
    borderCapStyle:'round',segment:{borderDash:ctx=>days[ctx.p1DataIndex]===today?[1,5]:[]},
   }))},
   options:{
@@ -43,10 +58,10 @@ export function lineChartConfig({title,unit,days,series,money=false,percentage=f
    },
    scales:{
     x:{title:{display:true,text:`Date (${calendar})`,color:'#c3d0d4'},ticks:{color:'#aebdc1',maxTicksLimit:6,maxRotation:0,callback:value=>dayLabel(days[Number(value)])},grid:{display:false}},
-    y:{beginAtZero:true,...(percentage?{min:0,max:100}:{suggestedMax:money?1e6:1}),
+    y:{beginAtZero:true,...(percentage?{min:0,max:100}:signed?{}:{suggestedMax:money?1e6:1}),
      title:{display:true,text:unit,color:'#c3d0d4'},
      ticks:{color:'#aebdc1',...(percentage?{stepSize:25}:{precision:0}),callback:value=>format(Number(value))},
-     grid:{color:'rgba(159,176,182,.13)'},
+     grid:{color:signed?ctx=>ctx.tick?.value===0?'rgba(255,255,255,.28)':'rgba(159,176,182,.13)':'rgba(159,176,182,.13)'},
     },
    },
   },
